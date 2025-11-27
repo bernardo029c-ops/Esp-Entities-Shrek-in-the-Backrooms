@@ -1,0 +1,77 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local localPlayer = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+
+local tracked = {} -- modelos já tendo esp aplicado
+
+local function applyESP(model)
+    if tracked[model] then return end
+    tracked[model] = true
+
+    -- cria highlight
+    local hl = Instance.new("Highlight")
+    hl.Parent = model
+    hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    hl.FillTransparency = 1
+    hl.OutlineTransparency = 0
+    hl.OutlineColor = Color3.fromRGB(255, 0, 0)
+
+    -- billboard gui
+    local billboard = Instance.new("BillboardGui")
+    billboard.Size = UDim2.new(0, 200, 0, 50)
+    billboard.StudsOffset = Vector3.new(0, 3, 0)
+    billboard.AlwaysOnTop = true
+    billboard.Parent = model.PrimaryPart
+
+    local label = Instance.new("TextLabel")
+    label.Parent = billboard
+    label.Size = UDim2.new(1, 0, 1, 0)
+    label.TextScaled = false
+    label.TextSize = 18
+    label.Text = model.Name
+    label.BackgroundTransparency = 1
+    label.Font = Enum.Font.GothamBold
+    label.TextColor3 = Color3.fromRGB(255,0,0)
+
+    -- ANIMAÇÃO PISCAR
+    task.spawn(function()
+        while model.Parent do
+            -- vermelho
+            hl.OutlineColor = Color3.fromRGB(255, 0, 0)
+            label.TextColor3 = Color3.fromRGB(255, 0, 0)
+            hl.OutlineTransparency = 0
+            task.wait(0.35)
+
+            -- branco
+            hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+            label.TextColor3 = Color3.fromRGB(255, 255, 255)
+            hl.OutlineTransparency = 0
+            task.wait(0.35)
+        end
+
+        -- limpeza quando remover o modelo
+        if hl and hl.Parent then pcall(function() hl:Destroy() end) end
+        if billboard and billboard.Parent then pcall(function() billboard:Destroy() end) end
+        tracked[model] = nil
+    end)
+end
+
+-- função pra detectar quando um modelo novo aparece
+local function checkModel(model)
+    if model:IsA("Model") and model:FindFirstChild("Humanoid") and model:FindFirstChild("HumanoidRootPart") then
+        applyESP(model)
+    end
+end
+
+-- varre o workspace todo
+for _, obj in pairs(workspace:GetChildren()) do
+    checkModel(obj)
+end
+
+-- detecta novos modelos
+workspace.ChildAdded:Connect(function(obj)
+    task.wait(0.2)
+    checkModel(obj)
+end)
